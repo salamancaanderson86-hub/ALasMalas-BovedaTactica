@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A LAS MALAS — Bóveda Táctica</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg-void:#060807;
+  --bg-panel:#0e1412;
+  --bg-raised:#131b18;
+  --border:#22302a;
+  --border-active:#345244;
+  --text-primary:#eaf2ec;
+  --text-dim:#7c9186;
+  --text-faint:#43534b;
+  --visor:#39ff8a;
+  --visor-dim:#1c8a51;
+  --cyan:#4fe3ff;
+  --danger:#ff3b3b;
+  --danger-dim:#7a1f1f;
+  --warn:#ffb020;
+  --font-display:'Rajdhani',sans-serif;
+  --font-mono:'Space Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  background:var(--bg-void);
+  color:var(--text-primary);
+  font-family:var(--font-mono);
+  min-height:100vh;
+  position:relative;
+  overflow-x:hidden;
+}
+body::before{
+  content:'';
+  position:fixed; inset:0;
+  background-image:radial-gradient(circle at 50% 0%, rgba(57,255,138,0.05), transparent 60%);
+  pointer-events:none;
+  z-index:0;
+}
+.crt-overlay{
+  position:fixed; inset:0; pointer-events:none; z-index:999;
+  background:repeating-linear-gradient(180deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,0.06) 3px);
+  mix-blend-mode:multiply;
+  opacity:0.5;
+}
+.screen{display:none; min-height:100vh; position:relative; z-index:1;}
+.screen.active{display:block;}
+
+/* ---------- shared bits ---------- */
+h1,h2,h3{font-family:var(--font-display); text-transform:uppercase; letter-spacing:1.5px; font-weight:700;}
+.hairline{border:none; border-top:1px solid var(--border); margin:18px 0;}
+
+.hud-frame{position:relative;}
+.hud-frame .cn{position:absolute; width:12px; height:12px; border:2px solid var(--cyan); opacity:0.7;}
+.hud-frame .cn.tl{top:-1px; left:-1px; border-right:none; border-bottom:none;}
+.hud-frame .cn.tr{top:-1px; right:-1px; border-left:none; border-bottom:none;}
+.hud-frame .cn.bl{bottom:-1px; left:-1px; border-right:none; border-top:none;}
+.hud-frame .cn.br{bottom:-1px; right:-1px; border-left:none; border-top:none;}
+
+.btn{
+  font-family:var(--font-display); font-weight:700; letter-spacing:2px; font-size:13px;
+  padding:12px 22px; background:transparent; border:1px solid var(--visor); color:var(--visor);
+  text-transform:uppercase; cursor:pointer; transition:.15s ease; text-align:center;
+}
+.btn:hover{background:rgba(57,255,138,0.1); box-shadow:0 0 14px rgba(57,255,138,0.25);}
+.btn:active{transform:translateY(1px);}
+.btn:disabled{opacity:.3; cursor:not-allowed; box-shadow:none;}
+.btn.ghost{border-color:var(--border); color:var(--text-dim);}
+.btn.ghost:hover{border-color:var(--text-dim); background:rgba(255,255,255,0.03); box-shadow:none;}
+.btn.danger{border-color:var(--danger); color:var(--danger);}
+.btn.danger:hover{background:rgba(255,59,59,0.1); box-shadow:0 0 14px rgba(255,59,59,0.25);}
+.btn.small{padding:8px 14px; font-size:11px;}
+
+label.field-label{display:block; font-size:11px; letter-spacing:2px; color:var(--text-dim); margin-bottom:8px; text-transform:uppercase;}
+input[type=text], input[type=password], input[type=number], input[type=time], select{
+  width:100%; padding:12px 14px; background:var(--bg-void); border:1px solid var(--border);
+  color:var(--cyan); font-family:var(--font-mono); font-size:14px; outline:none;
+}
+input:focus, select:focus{border-color:var(--visor); box-shadow:0 0 0 1px var(--visor) inset;}
+input::placeholder{color:var(--text-faint);}
+textarea{
+  width:100%; padding:12px 14px; background:var(--bg-void); border:1px solid var(--border);
+  color:var(--cyan); font-family:var(--font-mono); font-size:13px; outline:none; resize:vertical; line-height:1.6;
+}
+textarea:focus{border-color:var(--visor); box-shadow:0 0 0 1px var(--visor) inset;}
+textarea::placeholder{color:var(--text-faint);}
+
+/* ---------- LOGIN / LOCKED ---------- */
+#view-login{align-items:center; justify-content:center; padding:20px;}
+#view-login.active{display:flex;}
+#view-locked{align-items:center; justify-content:center; padding:20px;}
+#view-locked.active{display:flex;}
+.login-card{width:380px; max-width:100%;}
+.brand{text-align:center; margin-bottom:34px;}
+.brand-logo{width:64px; height:64px; display:block; margin:0 auto 14px;}
+.brand .mark{font-family:var(--font-display); font-size:15px; letter-spacing:6px; color:var(--text-primary);}
+.brand .mark span{color:var(--visor);}
+.brand .sub{font-size:10px; letter-spacing:4px; color:var(--cyan); margin-top:6px;}
+.panel{background:var(--bg-panel); border:1px solid var(--border); padding:28px;}
+.login-title{font-size:22px; color:var(--text-primary); margin-bottom:4px;}
+.login-tag{font-size:11px; color:var(--text-dim); letter-spacing:2px; margin-bottom:24px;}
+.login-card .btn{width:100%; margin-top:18px;}
+.demo-hint{font-size:10px; color:var(--text-faint); margin-top:16px; text-align:center; letter-spacing:1px; line-height:1.8;}
+.error-msg{font-size:11px; color:var(--danger); margin-top:10px; letter-spacing:1px; min-height:14px;}
+
+/* ---------- ONBOARDING ---------- */
+#view-onboarding{align-items:center; justify-content:center; padding:30px 20px;}
+#view-onboarding.active{display:flex;}
+.wizard{width:560px; max-width:100%;}
+.wizard-head{margin-bottom:22px;}
+.wizard-steps{display:flex; gap:6px; margin-bottom:10px;}
+.wizard-steps i{flex:1; height:3px; background:var(--border);}
+.wizard-steps i.done{background:var(--visor);}
+.wizard-steps i.now{background:var(--cyan);}
+.step-count{font-size:11px; color:var(--text-dim); letter-spacing:2px;}
+.step{display:none;}
+.step.active{display:block;}
+.step h2{font-size:24px; color:var(--text-primary); margin-bottom:6px;}
+.step .desc{font-size:12px; color:var(--text-dim); margin-bottom:22px; line-height:1.6;}
+.field{margin-bottom:20px;}
+.opt-choice{
+  display:flex; justify-content:space-between; align-items:center; padding:14px 16px;
+  border:1px solid var(--border); margin-bottom:10px; cursor:pointer; transition:.15s;
+}
+.opt-choice:hover{border-color:var(--border-active);}
+.opt-choice.selected{border-color:var(--visor); background:rgba(57,255,138,0.05);}
+.opt-choice .t-name{font-family:var(--font-display); font-weight:700; letter-spacing:1px; font-size:14px;}
+.opt-choice .t-detail{font-size:11px; color:var(--text-dim);}
+.mision-edit-row{border:1px solid var(--border); padding:14px; margin-bottom:12px;}
+.mision-edit-row .row-top{display:flex; gap:10px; margin-bottom:10px; align-items:flex-end;}
+.mision-edit-row .row-times{display:flex; gap:10px;}
+.mision-edit-row .row-times > div{flex:1;}
+.mision-edit-row .toggle-row{margin-top:12px; padding-top:12px; border-top:1px solid var(--border);}
+.add-mision-btn{width:100%; margin-top:4px; border-style:dashed;}
+.wizard-nav{display:flex; justify-content:space-between; margin-top:26px; gap:12px;}
+.wizard-nav .btn{flex:1;}
+
+/* signature / sign-off moment */
+.sign-stage{text-align:center; padding:10px 0 4px;}
+.sign-ring{
+  width:120px; height:120px; margin:0 auto 20px; border-radius:50%;
+  border:2px solid var(--border); position:relative; display:flex; align-items:center; justify-content:center;
+}
+.sign-ring::before{
+  content:''; position:absolute; inset:-2px; border-radius:50%;
+  border:2px solid transparent; border-top-color:var(--visor); border-right-color:var(--visor);
+  animation:spin 1.4s linear infinite; opacity:0;
+}
+.sign-ring.scanning::before{opacity:1;}
+.sign-ring .fp{font-size:38px; color:var(--text-faint); transition:.3s;}
+.sign-ring.scanning .fp{color:var(--visor); text-shadow:0 0 18px rgba(57,255,138,0.6);}
+.sign-ring.done .fp{color:var(--visor);}
+@keyframes spin{to{transform:rotate(360deg);}}
+.stamp{
+  display:inline-block; margin-top:14px; padding:8px 18px; border:2px solid var(--visor); color:var(--visor);
+  font-family:var(--font-display); font-weight:700; letter-spacing:3px; font-size:13px;
+  transform:rotate(-4deg) scale(0.8); opacity:0; transition:.35s ease;
+}
+.stamp.show{opacity:1; transform:rotate(-4deg) scale(1);}
+.sign-status{font-size:11px; color:var(--text-dim); letter-spacing:2px; margin-top:14px; min-height:14px;}
+
+/* ---------- APP SHELL ---------- */
+#view-app{flex-direction:column; min-height:100vh;}
+#view-app.active{display:flex;}
+.topbar{
+  display:flex; align-items:center; justify-content:space-between; padding:16px 28px;
+  border-bottom:1px solid var(--border); background:var(--bg-panel);
+}
+.topbar .brand2{display:flex; align-items:center; gap:14px;}
+.topbar-logo{width:30px; height:30px; flex-shrink:0;}
+.topbar .brand2 .mark{font-family:var(--font-display); font-size:14px; letter-spacing:4px;}
+.topbar .brand2 .mark span{color:var(--visor);}
+.role-tag{font-size:10px; letter-spacing:2px; padding:3px 8px; border:1px solid var(--border-active); color:var(--cyan);}
+.topbar .mid{display:flex; align-items:center; gap:20px; font-size:11px; color:var(--text-dim); letter-spacing:1px;}
+.topbar .mid .clock{color:var(--cyan); font-size:13px;}
+.dot{width:7px; height:7px; border-radius:50%; background:var(--visor); display:inline-block; margin-right:6px; box-shadow:0 0 8px var(--visor); animation:pulse 1.6s infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.35;}}
+.topbar .actions{display:flex; align-items:center; gap:10px;}
+.icon-btn{
+  width:36px; height:36px; border:1px solid var(--border); background:transparent; color:var(--text-dim);
+  cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; transition:.15s;
+}
+.icon-btn:hover{border-color:var(--visor); color:var(--visor);}
+
+.tabs{display:flex; gap:2px; padding:0 28px; border-bottom:1px solid var(--border); background:var(--bg-void);}
+.tab{
+  padding:14px 18px; font-family:var(--font-display); font-size:13px; letter-spacing:2px; font-weight:700;
+  color:var(--text-dim); cursor:pointer; border-bottom:2px solid transparent; text-transform:uppercase;
+}
+.tab.active{color:var(--visor); border-bottom-color:var(--visor);}
+.tab:hover{color:var(--text-primary);}
+
+.tab-panel{display:none; padding:26px 28px 40px;}
+.tab-panel.active{display:block;}
+
+.grid-fin{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:22px;}
+.card{background:var(--bg-panel); border:1px solid var(--border); padding:20px;}
+.card .card-head{display:flex; justify-content:space-between; align-items:flex-start;}
+.card-icon{width:22px; height:22px; flex-shrink:0; opacity:0.85;}
+.card.money .card-icon{color:var(--visor);}
+.card.vault .card-icon{color:var(--cyan);}
+.card.risk .card-icon{color:var(--danger);}
+.card .k{font-size:11px; letter-spacing:2px; color:var(--text-dim); margin-bottom:10px; text-transform:uppercase;}
+.card .v{font-family:var(--font-display); font-size:28px; font-weight:700;}
+.card.money .v{color:var(--visor);}
+.card.vault .v{color:var(--cyan);}
+.card.risk{border-color:var(--danger-dim);}
+.card.risk .v{color:var(--danger);}
+.card.risk .k{color:#ff8080;}
+.card.risk.blink{animation:riskblink 1.4s infinite;}
+@keyframes riskblink{0%,100%{box-shadow:0 0 0 rgba(255,59,59,0);}50%{box-shadow:0 0 22px rgba(255,59,59,0.25);}}
+.card .sub{font-size:11px; color:var(--text-dim); margin-top:8px;}
+
+.grid-main{display:grid; grid-template-columns:1.5fr 1fr; gap:16px;}
+@media (max-width:980px){.grid-main{grid-template-columns:1fr;} .grid-fin{grid-template-columns:1fr;}}
+
+.panel-title{display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;}
+.panel-title h3{font-size:15px; color:var(--text-primary);}
+.panel-title .n{font-size:11px; color:var(--text-dim);}
+
+.mision-card{border:1px solid var(--border); background:var(--bg-void); padding:16px; margin-bottom:12px;}
+.mision-card:last-child{margin-bottom:0;}
+.mision-top{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;}
+.mision-name{font-family:var(--font-display); font-weight:700; letter-spacing:1px; font-size:15px;}
+.mision-time{font-size:11px; color:var(--text-dim); margin-top:3px;}
+.badge{font-size:10px; letter-spacing:1.5px; padding:4px 8px; border:1px solid; text-transform:uppercase; white-space:nowrap;}
+.badge.pendiente{color:var(--text-dim); border-color:var(--border);}
+.badge.activa{color:var(--cyan); border-color:var(--cyan);}
+.badge.gracia{color:var(--warn); border-color:var(--warn);}
+.badge.cumplida{color:var(--visor); border-color:var(--visor);}
+.badge.incumplida{color:var(--danger); border-color:var(--danger);}
+.opt-tag{
+  display:inline-block; margin-left:8px; font-size:9px; letter-spacing:1px; padding:2px 6px;
+  border:1px solid var(--warn); color:var(--warn); vertical-align:middle; font-family:var(--font-mono); font-weight:700;
+}
+.mision-foot{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.mision-timer{font-size:12px; color:var(--text-dim);}
+.mision-timer b{color:var(--text-primary);}
+
+.mon-block{margin-bottom:18px;}
+.mon-block:last-child{margin-bottom:0;}
+.mon-label{font-size:11px; letter-spacing:2px; color:var(--text-dim); margin-bottom:8px; text-transform:uppercase;}
+.mon-active-name{font-family:var(--font-display); font-weight:700; font-size:16px; color:var(--visor); margin-bottom:4px;}
+.mon-timer-big{font-family:var(--font-display); font-size:30px; font-weight:700; color:var(--cyan); letter-spacing:1px;}
+.conn-row{display:flex; align-items:center; font-size:12px; color:var(--text-primary); margin-bottom:6px;}
+.log{max-height:210px; overflow-y:auto; border-top:1px solid var(--border); padding-top:10px;}
+.log-item{display:flex; justify-content:space-between; gap:10px; font-size:11px; padding:7px 0; border-bottom:1px solid var(--border);}
+.log-item:last-child{border-bottom:none;}
+.log-item .lt{color:var(--text-dim);}
+.log-item .lm{color:var(--text-primary);}
+.log-item.danger .lm{color:var(--danger);}
+.log-item.success .lm{color:var(--visor);}
+.log-item.info .lm{color:var(--cyan);}
+.log-amt{font-weight:700;}
+.log-amt.neg{color:var(--danger);}
+.log-amt.pos{color:var(--visor);}
+.log::-webkit-scrollbar{width:6px;}
+.log::-webkit-scrollbar-thumb{background:var(--border-active);}
+
+/* ---------- BOVEDA VIEW ---------- */
+.vault-hero{background:var(--bg-panel); border:1px solid var(--border); padding:28px; margin-bottom:18px;}
+.vault-hero .k{font-size:11px; letter-spacing:2px; color:var(--text-dim); text-transform:uppercase; margin-bottom:10px;}
+.vault-hero .v{font-family:var(--font-display); font-size:44px; font-weight:700; color:var(--cyan);}
+.vault-hero .motivo{margin-top:12px; font-size:12px; color:var(--text-dim); font-style:italic; line-height:1.6;}
+.vault-progress-wrap{background:var(--bg-panel); border:1px solid var(--border); padding:22px; margin-bottom:18px;}
+.bar-outer{width:100%; height:10px; background:var(--bg-void); border:1px solid var(--border); overflow:hidden; margin:12px 0;}
+.bar-inner{height:100%; background:linear-gradient(90deg, var(--visor-dim), var(--visor)); box-shadow:0 0 12px rgba(57,255,138,0.4);}
+.vault-dates{display:flex; justify-content:space-between; font-size:11px; color:var(--text-dim); margin-top:6px;}
+.vault-hist{background:var(--bg-panel); border:1px solid var(--border); padding:22px;}
+.hist-row{display:grid; grid-template-columns:110px 1fr 120px; gap:10px; font-size:12px; padding:10px 0; border-bottom:1px solid var(--border);}
+.hist-row:last-child{border-bottom:none;}
+.hist-row .hd{color:var(--text-dim);}
+
+/* ---------- ADMIN PANEL ---------- */
+.admin-note{font-size:11px; color:var(--text-dim); line-height:1.6; margin-bottom:16px;}
+.admin-actions{display:flex; gap:12px; flex-wrap:wrap; margin-top:10px;}
+.admin-actions .btn{flex:none;}
+.stats-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+.stat-box{border:1px solid var(--border); padding:14px; text-align:center;}
+.stat-box .sv{font-family:var(--font-display); font-size:22px; font-weight:700; color:var(--visor);}
+.stat-box .sk{font-size:10px; letter-spacing:1px; color:var(--text-dim); margin-top:6px; text-transform:uppercase;}
+@media (max-width:700px){.stats-grid{grid-template-columns:repeat(2,1fr);}}
+.frase-row{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); font-size:11px; text-transform:uppercase; letter-spacing:0.5px;}
+.frase-row:last-child{border-bottom:none;}
+.frase-add-row{display:flex; gap:10px; margin-top:12px;}
+.frase-add-row input{flex:1;}
+
+/* ---------- TAUNT BANNER ---------- */
+.taunt-banner{
+  position:fixed; top:78px; left:50%; z-index:800; max-width:min(90vw, 560px);
+  background:linear-gradient(135deg, rgba(122,31,31,0.96), rgba(6,4,4,0.98));
+  border:1px solid var(--danger); padding:14px 26px;
+  opacity:0; pointer-events:none; transform:translateX(-50%) translateY(-12px);
+  transition:opacity .25s ease, transform .25s ease;
+}
+.taunt-banner.show{opacity:1; transform:translateX(-50%) translateY(0); animation:tauntshake .4s;}
+.taunt-text{
+  font-family:var(--font-display); font-weight:700; letter-spacing:2px; font-size:14px;
+  color:#ffe3e3; text-align:center; text-transform:uppercase; text-shadow:0 0 10px rgba(255,59,59,0.6);
+}
+@keyframes tauntshake{
+  0%,100%{transform:translateX(-50%) translateY(0);}
+  20%{transform:translateX(-52%) translateY(0);}
+  40%{transform:translateX(-48%) translateY(0);}
+  60%{transform:translateX(-51%) translateY(0);}
+  80%{transform:translateX(-49%) translateY(0);}
+}
+
+/* ---------- MODAL ---------- */
+.modal-overlay{
+  display:none; position:fixed; inset:0; background:rgba(2,4,3,0.75); backdrop-filter:blur(2px);
+  z-index:500; align-items:flex-start; justify-content:center; overflow-y:auto; padding:40px 20px;
+}
+.modal-overlay.open{display:flex;}
+.modal{width:520px; max-width:100%; background:var(--bg-raised); border:1px solid var(--border-active);}
+.modal-head{display:flex; justify-content:space-between; align-items:center; padding:18px 22px; border-bottom:1px solid var(--border);}
+.modal-head h2{font-size:17px;}
+.modal-body{padding:22px; max-height:70vh; overflow-y:auto;}
+.modal-foot{display:flex; gap:12px; padding:18px 22px; border-top:1px solid var(--border);}
+.modal-foot .btn{flex:1;}
+.danger-zone{border:1px solid var(--danger-dim); background:rgba(255,59,59,0.04); padding:16px; margin-top:6px;}
+.danger-zone .dz-title{color:var(--danger); font-size:12px; letter-spacing:2px; margin-bottom:10px;}
+.toggle-row{display:flex; justify-content:space-between; align-items:center;}
+.toggle-row .tr-text{font-size:11px; color:var(--text-dim); max-width:340px; line-height:1.5;}
+.switch{width:44px; height:24px; border:1px solid var(--border); position:relative; cursor:pointer; flex-shrink:0; margin-left:14px;}
+.switch .knob{position:absolute; top:1px; left:1px; width:20px; height:20px; background:var(--text-faint); transition:.2s;}
+.switch.on{border-color:var(--danger);}
+.switch.on .knob{left:21px; background:var(--danger);}
+.switch.mi-opcional.on{border-color:var(--warn);}
+.switch.mi-opcional.on .knob{background:var(--warn);}
+
+.tutorial-item{margin-bottom:20px;}
+.tutorial-item:last-child{margin-bottom:0;}
+.tutorial-item .ti-head{display:flex; align-items:center; gap:10px; margin-bottom:6px;}
+.tutorial-item .ti-num{width:22px; height:22px; border:1px solid var(--visor); color:var(--visor); display:flex; align-items:center; justify-content:center; font-size:11px; font-family:var(--font-display); font-weight:700; flex-shrink:0;}
+.tutorial-item .ti-title{font-family:var(--font-display); font-weight:700; letter-spacing:1px; font-size:14px;}
+.tutorial-item .ti-text{font-size:12px; color:var(--text-dim); line-height:1.7; padding-left:32px;}
+
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="crt-overlay"></div>
+<svg style="display:none;" aria-hidden="true">
+  <symbol id="icon-pig" viewBox="0 0 100 100">
+    <circle cx="50" cy="52" r="46" fill="none" stroke="var(--visor)" stroke-width="2" opacity="0.6"/>
+    <path d="M27,42 L18,26 L36,36 Z" fill="var(--bg-panel)" stroke="var(--visor)" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M73,42 L82,26 L64,36 Z" fill="var(--bg-panel)" stroke="var(--visor)" stroke-width="2.2" stroke-linejoin="round"/>
+    <ellipse cx="50" cy="60" rx="26" ry="23" fill="var(--bg-panel)" stroke="var(--visor)" stroke-width="2.4"/>
+    <path d="M35,52 L44,55" stroke="var(--danger)" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M65,52 L56,55" stroke="var(--danger)" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="40" cy="59" r="2.4" fill="var(--visor)"/>
+    <circle cx="60" cy="59" r="2.4" fill="var(--visor)"/>
+    <ellipse cx="50" cy="71" rx="12" ry="8" fill="var(--bg-void)" stroke="var(--visor)" stroke-width="2.2"/>
+    <ellipse cx="45.5" cy="71" rx="1.8" ry="2.6" fill="var(--visor)"/>
+    <ellipse cx="54.5" cy="71" rx="1.8" ry="2.6" fill="var(--visor)"/>
+    <path d="M22,49 Q24,14 50,12 Q76,14 78,49 Q65,40 50,39 Q35,40 22,49 Z" fill="var(--bg-void)" stroke="var(--visor)" stroke-width="2.4" stroke-linejoin="round"/>
+    <path d="M17,49 Q50,38 83,49" fill="none" stroke="var(--visor)" stroke-width="3" stroke-linecap="round"/>
+    <path d="M23,48 L20,58" stroke="var(--visor)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M77,48 L80,58" stroke="var(--visor)" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M50,18 L51.6,22.2 L56,22.2 L52.5,24.8 L53.8,29 L50,26.5 L46.2,29 L47.5,24.8 L44,22.2 L48.4,22.2 Z" fill="var(--cyan)"/>
+  </symbol>
+  <symbol id="icon-coin" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="9" stroke="currentColor" fill="none" stroke-width="1.6"/>
+    <path d="M12 7v10M9.5 9.2c0-1 1-1.7 2.5-1.7s2.5.6 2.5 1.6c0 2.2-5 1.3-5 3.5 0 1 1 1.7 2.5 1.7s2.5-.7 2.5-1.7" stroke="currentColor" fill="none" stroke-width="1.4" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="icon-lock" viewBox="0 0 24 24">
+    <rect x="5" y="11" width="14" height="10" rx="1.5" stroke="currentColor" fill="none" stroke-width="1.6"/>
+    <path d="M8 11V8a4 4 0 018 0v3" stroke="currentColor" fill="none" stroke-width="1.6"/>
+    <circle cx="12" cy="16" r="1.4" fill="currentColor"/>
+  </symbol>
+  <symbol id="icon-warn" viewBox="0 0 24 24">
+    <path d="M12 4 L21 20 H3 Z" stroke="currentColor" fill="none" stroke-width="1.6" stroke-linejoin="round"/>
+    <line x1="12" y1="10" x2="12" y2="15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="12" cy="17.5" r="1" fill="currentColor"/>
+  </symbol>
+</svg>
+<div id="app">
+
+  <!-- ======================= LOGIN ======================= -->
+  <section id="view-login" class="screen active">
+    <div class="login-card">
+      <div class="brand">
+        <svg class="brand-logo"><use href="#icon-pig"></use></svg>
+        <div class="mark">A LAS <span>MALAS</span></div>
+        <div class="sub">BÓVEDA TÁCTICA DE AHORRO</div>
+      </div>
+      <div class="panel">
+        <div class="login-title">Iniciar sesión táctica</div>
+        <div class="login-tag">ACCESO RESTRINGIDO AL OPERATIVO</div>
+        <div class="field">
+          <label class="field-label">ID de operativo</label>
+          <input type="text" id="loginUser" placeholder="usuario" autocomplete="off" onkeydown="if(event.key==='Enter')document.getElementById('loginPass').focus()">
+        </div>
+        <div class="field">
+          <label class="field-label">Clave de acceso</label>
+          <input type="password" id="loginPass" placeholder="••••" autocomplete="off" onkeydown="if(event.key==='Enter')handleLogin()">
+        </div>
+        <button class="btn" onclick="handleLogin()">Iniciar sesión táctica</button>
+        <div class="error-msg" id="loginError"></div>
+        <div class="demo-hint">DEMO — Operativo: usuario / 1234<br>DEMO — Administrador: admin / admin1234</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= SIN CONTRATO (operativo sin admin configurado) ======================= -->
+  <section id="view-locked" class="screen">
+    <div class="login-card">
+      <div class="brand">
+        <svg class="brand-logo"><use href="#icon-pig"></use></svg>
+        <div class="mark">A LAS <span>MALAS</span></div>
+        <div class="sub">BÓVEDA TÁCTICA DE AHORRO</div>
+      </div>
+      <div class="panel" style="text-align:center;">
+        <h2 style="font-size:17px; margin-bottom:12px;">Sin contrato activo</h2>
+        <p style="font-size:12px; color:var(--text-dim); line-height:1.7; margin-bottom:22px;">El administrador todavía no ha configurado el contrato de coacción. Vuelve a intentarlo cuando esté listo.</p>
+        <button class="btn ghost" style="width:100%;" onclick="handleLogout()">Volver</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= ONBOARDING (solo admin) ======================= -->
+  <section id="view-onboarding" class="screen">
+    <div class="wizard">
+      <div class="wizard-head">
+        <div class="wizard-steps">
+          <i id="prog1"></i><i id="prog2"></i><i id="prog3"></i><i id="prog4"></i>
+        </div>
+        <div class="step-count" id="stepCount">PASO 1 / 4 — CONTRATO DE COACCIÓN</div>
+      </div>
+
+      <div class="panel">
+        <!-- STEP 1 -->
+        <div class="step active" data-step="1">
+          <h2>El compromiso</h2>
+          <div class="desc">Antes de configurar nada, responde con honestidad — esto es lo que te va a sostener cuando quieras aflojar.</div>
+          <div class="field">
+            <label class="field-label">¿Cuál es tu objetivo de ahorro?</label>
+            <input type="text" id="ob_objetivo" placeholder="Ej: cuota inicial del apartamento">
+          </div>
+          <div class="field">
+            <label class="field-label">¿Para qué ahorras?</label>
+            <textarea id="ob_motivo" rows="3" placeholder="Ej: quiero dejar de depender de mis papás para el arriendo"></textarea>
+          </div>
+          <div class="field">
+            <label class="field-label">¿Estás dispuesto(a) a ahorrar para conseguirlo sin importar qué?</label>
+            <div id="ob_compromiso"></div>
+          </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="step" data-step="2">
+          <h2>El nivel de dolor</h2>
+          <div class="desc">Monto que se debita automáticamente de la liquidez —y se bloquea en la bóveda— cada vez que el sistema detecta incumplimiento. Define también cuánto tiempo queda bloqueado.</div>
+          <div class="field">
+            <label class="field-label">Multa por incumplimiento (COP)</label>
+            <input type="number" id="ob_multa" value="50000" min="1000" step="1000">
+          </div>
+          <div class="field">
+            <label class="field-label">Duración del bloqueo de la bóveda</label>
+            <select id="ob_plazo">
+              <option value="1">1 mes</option>
+              <option value="3">3 meses</option>
+              <option value="6">6 meses</option>
+              <option value="12" selected>12 meses</option>
+              <option value="24">24 meses</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="step" data-step="3">
+          <h2>Misiones de productividad</h2>
+          <div class="desc">Bloques del día en los que hay que entrar a validar cumplimiento. Agrega o quita las que quieras y marca cada una como obligatoria (con multa) u opcional (sin multa, solo registro).</div>
+          <div id="ob_misiones"></div>
+          <button type="button" class="btn ghost small add-mision-btn" onclick="addMision('ob_misiones')">+ Agregar misión</button>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="step" data-step="4">
+          <h2>Tolerancia del sistema</h2>
+          <div class="desc">Minutos de gracia después de vencida una misión obligatoria antes de aplicar la multa.</div>
+          <div id="ob_tolerancia"></div>
+          <hr class="hairline">
+          <div class="sign-stage">
+            <div class="sign-ring" id="signRing"><div class="fp">⛨</div></div>
+            <button class="btn" id="signBtn" onclick="firmarContrato()">Firmar contrato de coacción</button>
+            <div class="sign-status" id="signStatus"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="wizard-nav" id="wizardNav">
+        <button class="btn ghost" id="obBack" onclick="wizardBack()">Atrás</button>
+        <button class="btn" id="obNext" onclick="wizardNext()">Siguiente</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= APP SHELL ======================= -->
+  <section id="view-app" class="screen">
+    <div class="taunt-banner" id="tauntBanner"><div class="taunt-text" id="tauntText"></div></div>
+    <header class="topbar">
+      <div class="brand2">
+        <svg class="topbar-logo"><use href="#icon-pig"></use></svg>
+        <div class="mark">A LAS <span>MALAS</span></div>
+        <div class="role-tag" id="roleTag">OPERATIVO</div>
+      </div>
+      <div class="mid">
+        <span><span class="dot"></span>SISTEMA EN LÍNEA</span>
+        <span class="clock" id="topClock">00:00:00</span>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" title="Cómo funciona" onclick="openTutorial()">?</button>
+        <button class="icon-btn" id="gearBtn" title="Editar contrato" onclick="openModal()">⚙</button>
+        <button class="icon-btn" title="Cerrar sesión" onclick="handleLogout()">⏻</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <div class="tab active" data-tab="dashboard" onclick="switchTab('dashboard')">Centro de mando</div>
+      <div class="tab" data-tab="boveda" onclick="switchTab('boveda')">Bóveda</div>
+      <div class="tab hidden" id="adminTabBtn" data-tab="admin" onclick="switchTab('admin')">Panel Admin</div>
+    </nav>
+
+    <!-- DASHBOARD -->
+    <div class="tab-panel active" id="tab-dashboard">
+      <div class="grid-fin">
+        <div class="card money">
+          <div class="card-head">
+            <div class="k">Liquidez actual</div>
+            <svg class="card-icon"><use href="#icon-coin"></use></svg>
+          </div>
+          <div class="v" id="d_liquidez">$0</div>
+          <div class="sub">Saldo disponible hoy</div>
+        </div>
+        <div class="card vault">
+          <div class="card-head">
+            <div class="k">Bóveda A Las Malas</div>
+            <svg class="card-icon"><use href="#icon-lock"></use></svg>
+          </div>
+          <div class="v" id="d_boveda">$0</div>
+          <div class="sub" id="d_bovedaSub">Bloqueado 12 meses</div>
+        </div>
+        <div class="card risk hud-frame" id="riskCard">
+          <span class="cn tl"></span><span class="cn tr"></span><span class="cn bl"></span><span class="cn br"></span>
+          <div class="card-head">
+            <div class="k">Riesgo de multa</div>
+            <svg class="card-icon"><use href="#icon-warn"></use></svg>
+          </div>
+          <div class="v" id="d_multa">-$0</div>
+          <div class="sub" id="d_implacable"></div>
+        </div>
+      </div>
+
+      <div class="grid-main">
+        <div class="card">
+          <div class="panel-title"><h3>Misiones del día</h3><div class="n" id="misionesCount">0/0 validadas</div></div>
+          <div id="misionesList"></div>
+        </div>
+
+        <div class="card hud-frame">
+          <span class="cn tl"></span><span class="cn tr"></span><span class="cn bl"></span><span class="cn br"></span>
+          <div class="panel-title"><h3>Monitoreo del sistema</h3></div>
+
+          <div class="mon-block">
+            <div class="mon-label">Cronómetro de misión activa</div>
+            <div class="mon-active-name" id="mon_name">—</div>
+            <div class="mon-timer-big" id="mon_timer">00:00:00</div>
+          </div>
+
+          <div class="mon-block">
+            <div class="mon-label">Estatus de conexión</div>
+            <div class="conn-row"><span class="dot"></span>Enlace: estable</div>
+            <div class="conn-row" style="color:var(--text-dim);">Última sincronización: <span id="mon_sync" style="margin-left:6px;color:var(--cyan);"></span></div>
+          </div>
+
+          <div class="mon-block">
+            <div class="mon-label">Log de eventos</div>
+            <div class="log" id="logList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOVEDA -->
+    <div class="tab-panel" id="tab-boveda">
+      <div class="vault-hero hud-frame">
+        <span class="cn tl"></span><span class="cn tr"></span><span class="cn bl"></span><span class="cn br"></span>
+        <div class="k">Capital acumulado — objetivo: <span id="v_objetivo">—</span></div>
+        <div class="v" id="v_capital">$0 COP</div>
+        <div class="motivo" id="v_motivo"></div>
+      </div>
+      <div class="vault-progress-wrap">
+        <div class="k" style="font-size:11px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;">Tiempo restante de bloqueo</div>
+        <div class="bar-outer"><div class="bar-inner" id="v_bar" style="width:0%;"></div></div>
+        <div class="vault-dates">
+          <span id="v_diadia">Día 0 de 365</span>
+          <span id="v_release">Liberación: —</span>
+        </div>
+      </div>
+      <div class="vault-hist">
+        <div class="panel-title"><h3>Historial de movimientos</h3></div>
+        <div class="hist-row hd"><div>Fecha</div><div>Evento</div><div>Monto</div></div>
+        <div id="vaultHist"></div>
+      </div>
+    </div>
+
+    <!-- ADMIN -->
+    <div class="tab-panel" id="tab-admin">
+      <div class="admin-note">Estas funciones solo las ve el administrador. Los cambios aquí afectan directamente el operativo del usuario.</div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="panel-title"><h3>Estadísticas</h3></div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="sv" id="st_multas">0</div><div class="sk">Multas aplicadas</div></div>
+          <div class="stat-box"><div class="sv" id="st_totalMultas">$0</div><div class="sk">Total multado</div></div>
+          <div class="stat-box"><div class="sv" id="st_validadas">0</div><div class="sk">Misiones cumplidas</div></div>
+          <div class="stat-box"><div class="sv" id="st_pct">0%</div><div class="sk">% de cumplimiento</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="panel-title"><h3>Control del sistema</h3></div>
+        <div class="field">
+          <label class="field-label">Nombre del operativo</label>
+          <input type="text" id="adm_nombreOperativo" placeholder="OPERATIVO">
+        </div>
+        <button class="btn small" style="margin-bottom:16px;" onclick="guardarNombreOperativo()">Guardar nombre</button>
+        <div class="toggle-row">
+          <div class="tr-text">Modo pausa: congela la evaluación de misiones — no se aplican multas mientras está activo. Útil para vacaciones o imprevistos.</div>
+          <div class="switch" id="pausaSwitch" onclick="togglePausa()"><div class="knob"></div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="panel-title"><h3>Ajuste manual de fondos</h3></div>
+        <div class="field">
+          <label class="field-label">Liquidez actual (COP)</label>
+          <input type="number" id="adm_liquidez" step="1000">
+        </div>
+        <div class="field" style="margin-bottom:12px;">
+          <label class="field-label">Bóveda A Las Malas (COP)</label>
+          <input type="number" id="adm_boveda" step="1000">
+        </div>
+        <button class="btn small" onclick="aplicarAjusteManual()">Aplicar ajuste</button>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="panel-title"><h3>Control de misiones del día</h3></div>
+        <div id="adminMisionesControl"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px;">
+        <div class="panel-title"><h3>Frases de castigo</h3></div>
+        <div class="admin-note" style="margin-bottom:6px;">Aparecen en pantalla cuando una misión vence sin validar.</div>
+        <div id="frasesList"></div>
+        <div class="frase-add-row">
+          <input type="text" id="nuevaFrase" placeholder="Escribe una frase nueva..." onkeydown="if(event.key==='Enter')agregarFrase()">
+          <button class="btn small" onclick="agregarFrase()">Agregar</button>
+        </div>
+        <button class="btn ghost small" style="width:100%; margin-top:10px;" onclick="restaurarFrases()">Restaurar frases por defecto</button>
+      </div>
+
+      <div class="card danger-zone">
+        <div class="dz-title">⚠ ZONA DE PELIGRO — ADMIN</div>
+        <div class="admin-actions">
+          <button class="btn ghost small" onclick="reiniciarDia()">Reiniciar misiones de hoy</button>
+          <button class="btn ghost small" onclick="exportarLog()">Exportar historial (.txt)</button>
+          <button class="btn ghost small" onclick="vaciarLog()">Vaciar log de eventos</button>
+          <button class="btn ghost small" onclick="liberarBovedaAnticipada()">Liberar bóveda ahora</button>
+          <button class="btn danger small" onclick="reiniciarContrato()">Reiniciar contrato completo</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= EDIT MODAL (admin) ======================= -->
+  <div class="modal-overlay" id="modalEdit">
+    <div class="modal">
+      <div class="modal-head"><h2>Editar contrato</h2><button class="icon-btn" onclick="closeModal()">✕</button></div>
+      <div class="modal-body">
+        <div class="field">
+          <label class="field-label">Objetivo del ahorro</label>
+          <input type="text" id="ed_objetivo">
+        </div>
+        <div class="field">
+          <label class="field-label">Multa por incumplimiento (COP)</label>
+          <input type="number" id="ed_multa" min="1000" step="1000">
+        </div>
+        <div class="field">
+          <label class="field-label">Duración del bloqueo</label>
+          <select id="ed_plazo">
+            <option value="1">1 mes</option>
+            <option value="3">3 meses</option>
+            <option value="6">6 meses</option>
+            <option value="12">12 meses</option>
+            <option value="24">24 meses</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="field-label">Tolerancia del sistema</label>
+          <select id="ed_tolerancia">
+            <option value="bajo">Bajo — 15 min de gracia</option>
+            <option value="medio">Medio — 5 min de gracia</option>
+            <option value="cero">Cero tolerancia — castigo inmediato</option>
+          </select>
+        </div>
+        <label class="field-label">Misiones</label>
+        <div id="ed_misiones"></div>
+        <button type="button" class="btn ghost small add-mision-btn" onclick="addMision('ed_misiones')">+ Agregar misión</button>
+
+        <div class="danger-zone">
+          <div class="dz-title">⚠ ZONA DE PELIGRO</div>
+          <div class="toggle-row">
+            <div class="tr-text">Modo implacable: ignora la tolerancia (gracia = 0) y duplica la multa en cada incumplimiento.</div>
+            <div class="switch" id="ed_implacable_switch" onclick="toggleImplacable()"><div class="knob"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" onclick="closeModal()">Cancelar</button>
+        <button class="btn" onclick="guardarEdicion()">Guardar cambios</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= TUTORIAL MODAL ======================= -->
+  <div class="modal-overlay" id="modalTutorial">
+    <div class="modal">
+      <div class="modal-head"><h2>Cómo funciona A Las Malas</h2><button class="icon-btn" onclick="closeTutorial()">✕</button></div>
+      <div class="modal-body">
+        <div class="tutorial-item">
+          <div class="ti-head"><div class="ti-num">1</div><div class="ti-title">La bóveda</div></div>
+          <div class="ti-text">Todo lo que se aparta —voluntariamente o por multa— queda bloqueado en la Bóveda A Las Malas durante el plazo definido en el contrato. No se puede tocar hasta la fecha de liberación.</div>
+        </div>
+        <div class="tutorial-item">
+          <div class="ti-head"><div class="ti-num">2</div><div class="ti-title">Las misiones</div></div>
+          <div class="ti-text">Son bloques del día que hay que validar a tiempo. Se pueden crear las que se necesiten y marcar cada una como obligatoria u opcional.</div>
+        </div>
+        <div class="tutorial-item">
+          <div class="ti-head"><div class="ti-num">3</div><div class="ti-title">Si se incumple</div></div>
+          <div class="ti-text">Una misión obligatoria que vence sin validar activa la multa automáticamente: el monto se mueve de la liquidez a la bóveda. Las opcionales solo quedan registradas, sin costo.</div>
+        </div>
+        <div class="tutorial-item">
+          <div class="ti-head"><div class="ti-num">4</div><div class="ti-title">Modo implacable</div></div>
+          <div class="ti-text">Desde el engranaje se puede activar el modo implacable: elimina el tiempo de gracia y duplica la multa. Solo el administrador puede activarlo.</div>
+        </div>
+        <div class="tutorial-item">
+          <div class="ti-head"><div class="ti-num">5</div><div class="ti-title">Dos roles</div></div>
+          <div class="ti-text">El administrador configura el contrato (objetivo, multa, plazo, misiones, tolerancia) desde el engranaje y el Panel Admin. El operativo solo valida sus misiones a tiempo — no puede cambiar las reglas.</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn" style="flex:1;" onclick="closeTutorial()">Entendido, empezar</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+/* =====================================================================
+   A LAS MALAS - frontend conectado al backend Java (Spring Boot + MySQL)
+   Reemplaza el "state" en memoria del prototipo original por llamadas
+   fetch() a la API REST. El HTML/CSS de arriba no se toco.
+   ===================================================================== */
+
+const API = '/api';
+
+async function apiFetch(url, options) {
+  let res;
+  try {
+    res = await fetch(API + url, Object.assign({
+      headers: { 'Content-Type': 'application/json' }
+    }, options));
+  } catch (e) {
+    throw new Error('No se pudo conectar con el servidor. ¿Esta corriendo la aplicacion Java?');
+  }
+  if (!res.ok) {
+    let mensaje = 'Error ' + res.status;
+    try {
+      const body = await res.json();
+      if (body && body.mensaje) mensaje = body.mensaje;
+    } catch (e) { /* respuesta sin cuerpo JSON */ }
+    throw new Error(mensaje);
+  }
+  const contentType = res.headers.get('content-type') || '';
+  if (contentType.includes('application/json')) return res.json();
+  return res.text();
+}
+
+/* ===================== UTILIDADES (igual que el prototipo) ===================== */
+function fmtCOP(n) {
+  const sign = n < 0 ? '-' : '';
+  return sign + '$' + Math.abs(Math.round(n)).toLocaleString('es-CO') + ' COP';
+}
+function fmtCOPplain(n) {
+  return '$' + Math.round(n).toLocaleString('es-CO');
+}
+function pad(n) { return n.toString().padStart(2, '0'); }
+function fmtClock(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+function fmtCountdown(ms) {
+  if (ms < 0) ms = 0;
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return pad(h) + ':' + pad(m) + ':' + pad(s);
+}
+function parseHora(hhmm, ref) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), h, m, 0, 0);
+}
+function fmtFecha(d) {
+  const meses = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+  return pad(d.getDate()) + '/' + meses[d.getMonth()] + '/' + d.getFullYear();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ===================== SESION / LOGIN ===================== */
+let session = null; // {usuarioId, username, rol, nombreOperativo}
+
+async function handleLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value.trim();
+  const err = document.getElementById('loginError');
+  err.textContent = '';
+
+  let resp;
+  try {
+    resp = await apiFetch('/auth/login', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
+  } catch (e) {
+    err.textContent = e.message.includes('conectar') ? e.message.toUpperCase() : 'CREDENCIALES INCORRECTAS - REINTENTE';
+    return;
+  }
+
+  session = {
+    usuarioId: resp.usuarioId,
+    username: resp.username,
+    rol: resp.rol, // 'USUARIO' | 'ADMIN'
+    nombreOperativo: resp.nombreOperativo
+  };
+
+  if (!resp.contratoExiste || !resp.contratoFirmado) {
+    if (session.rol === 'ADMIN') {
+      let prefill = null;
+      if (resp.contratoExiste) {
+        try { prefill = await apiFetch('/contratos/estado'); } catch (e) { /* sin contrato firmado: 404 esperado si no existe */ }
+      }
+      goToOnboarding(prefill);
+    } else {
+      showScreen('view-locked');
+    }
+    return;
+  }
+
+  await enterApp();
+}
+
+function handleLogout() {
+  clearInterval(tickHandle);
+  clearInterval(pollHandle);
+  session = null;
+  estado = null;
+  showScreen('view-login');
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+/* ===================== ONBOARDING (solo admin) ===================== */
+let obStep = 1;
+let obDraft = { objetivo: '', motivo: '', compromiso: 'TOTAL', multa: 50000, plazoMeses: 12, tolerancia: 'MEDIO', misiones: [] };
+let edDraft = { objetivo: '', multa: 50000, plazoMeses: 12, tolerancia: 'MEDIO', implacable: false, misiones: [] };
+const misionArrays = { ob_misiones: obDraft.misiones, ed_misiones: edDraft.misiones };
+
+function misionesPorDefecto() {
+  return [
+    { nombre: 'MISION ALFA', horaInicio: '07:00', horaFin: '11:30', opcional: false },
+    { nombre: 'MISION DELTA', horaInicio: '12:00', horaFin: '18:00', opcional: false },
+    { nombre: 'MISION OMEGA', horaInicio: '18:30', horaFin: '22:00', opcional: false }
+  ];
+}
+
+function goToOnboarding(prefillEstado) {
+  if (prefillEstado) {
+    obDraft.objetivo = prefillEstado.objetivo || '';
+    obDraft.motivo = prefillEstado.motivo || '';
+    obDraft.compromiso = prefillEstado.compromiso || 'TOTAL';
+    obDraft.multa = prefillEstado.multa || 50000;
+    obDraft.plazoMeses = prefillEstado.plazoMeses || 12;
+    obDraft.tolerancia = prefillEstado.tolerancia || 'MEDIO';
+    obDraft.misiones = (prefillEstado.misiones || []).map(m => ({
+      nombre: m.nombre, horaInicio: m.horaInicio, horaFin: m.horaFin, opcional: m.opcional
+    }));
+    if (!obDraft.misiones.length) obDraft.misiones = misionesPorDefecto();
+  } else {
+    obDraft = { objetivo: '', motivo: '', compromiso: 'TOTAL', multa: 50000, plazoMeses: 12, tolerancia: 'MEDIO', misiones: misionesPorDefecto() };
+  }
+  misionArrays.ob_misiones = obDraft.misiones;
+
+  obStep = 1;
+  renderMisionEditors('ob_misiones');
+  renderToleranciaOptions();
+  renderCompromisoOptions();
+  document.getElementById('ob_objetivo').value = obDraft.objetivo;
+  document.getElementById('ob_motivo').value = obDraft.motivo;
+  document.getElementById('ob_multa').value = obDraft.multa;
+  document.getElementById('ob_plazo').value = obDraft.plazoMeses;
+  updateWizard();
+  showScreen('view-onboarding');
+}
+
+function renderCompromisoOptions() {
+  const wrap = document.getElementById('ob_compromiso');
+  const opts = [
+    { v: 'TOTAL', name: 'SI, SIN EXCUSAS', detail: 'Acepto el modo de coaccion tal cual - sin condiciones.' },
+    { v: 'FLEXIBLE', name: 'PREFIERO FLEXIBILIDAD', detail: 'Quiero el sistema, pero con margen de maniobra.' }
+  ];
+  wrap.innerHTML = opts.map(o => `
+    <div class="opt-choice ${obDraft.compromiso === o.v ? 'selected' : ''}" onclick="selectCompromiso('${o.v}')">
+      <div><div class="t-name">${o.name}</div><div class="t-detail">${o.detail}</div></div>
+      <div style="font-family:var(--font-mono);color:var(--text-dim);">${o.v === obDraft.compromiso ? '●' : '○'}</div>
+    </div>`).join('');
+}
+function selectCompromiso(v) {
+  obDraft.compromiso = v;
+  renderCompromisoOptions();
+}
+
+function renderToleranciaOptions() {
+  const wrap = document.getElementById('ob_tolerancia');
+  const opts = [
+    { v: 'BAJO', name: 'BAJO', detail: '15 min de gracia tras vencer la mision' },
+    { v: 'MEDIO', name: 'MEDIO', detail: '5 min de gracia tras vencer la mision' },
+    { v: 'CERO', name: 'CERO TOLERANCIA', detail: 'Castigo inmediato al vencer la mision' }
+  ];
+  wrap.innerHTML = opts.map(o => `
+    <div class="opt-choice ${obDraft.tolerancia === o.v ? 'selected' : ''}" onclick="selectTolerancia('${o.v}')">
+      <div><div class="t-name">${o.name}</div><div class="t-detail">${o.detail}</div></div>
+      <div style="font-family:var(--font-mono);color:var(--text-dim);">${o.v === obDraft.tolerancia ? '●' : '○'}</div>
+    </div>`).join('');
+}
+function selectTolerancia(v) {
+  obDraft.tolerancia = v;
+  renderToleranciaOptions();
+}
+
+/* ---- editor de misiones (compartido entre onboarding y modal admin) ---- */
+function renderMisionEditors(containerId) {
+  const wrap = document.getElementById(containerId);
+  if (!wrap) return;
+  const misiones = misionArrays[containerId];
+  wrap.innerHTML = misiones.map((m, i) => `
+    <div class="mision-edit-row">
+      <div class="row-top">
+        <div style="flex:1;">
+          <label class="field-label">Nombre mision ${i + 1}</label>
+          <input type="text" data-idx="${i}" class="mi-nombre" value="${m.nombre}">
+        </div>
+        <button type="button" class="icon-btn" title="Quitar mision" onclick="removeMision(${i}, '${containerId}')" ${misiones.length <= 1 ? 'disabled' : ''}>✕</button>
+      </div>
+      <div class="row-times">
+        <div>
+          <label class="field-label">Hora inicio</label>
+          <input type="time" data-idx="${i}" class="mi-inicio" value="${m.horaInicio}">
+        </div>
+        <div>
+          <label class="field-label">Hora fin</label>
+          <input type="time" data-idx="${i}" class="mi-fin" value="${m.horaFin}">
+        </div>
+      </div>
+      <div class="toggle-row">
+        <div class="tr-text">Opcional: no aplica multa si no se valida, solo queda en el registro.</div>
+        <div class="switch mi-opcional ${m.opcional ? 'on' : ''}" data-idx="${i}" onclick="this.classList.toggle('on')"><div class="knob"></div></div>
+      </div>
+    </div>`).join('');
+}
+function collectMisionEditors(containerId) {
+  const wrap = document.getElementById(containerId);
+  if (!wrap) return;
+  const misiones = misionArrays[containerId];
+  wrap.querySelectorAll('.mi-nombre').forEach(inp => {
+    const i = +inp.dataset.idx;
+    if (misiones[i]) misiones[i].nombre = inp.value.trim() || misiones[i].nombre;
+  });
+  wrap.querySelectorAll('.mi-inicio').forEach(inp => {
+    const i = +inp.dataset.idx;
+    if (misiones[i]) misiones[i].horaInicio = inp.value || misiones[i].horaInicio;
+  });
+  wrap.querySelectorAll('.mi-fin').forEach(inp => {
+    const i = +inp.dataset.idx;
+    if (misiones[i]) misiones[i].horaFin = inp.value || misiones[i].horaFin;
+  });
+  wrap.querySelectorAll('.mi-opcional').forEach(sw => {
+    const i = +sw.dataset.idx;
+    if (misiones[i]) misiones[i].opcional = sw.classList.contains('on');
+  });
+}
+let misionSeq = 0;
+function addMision(containerId) {
+  collectMisionEditors(containerId);
+  misionSeq++;
+  const misiones = misionArrays[containerId];
+  misiones.push({ nombre: 'MISION ' + (misiones.length + 1), horaInicio: '09:00', horaFin: '10:00', opcional: false });
+  renderMisionEditors(containerId);
+}
+function removeMision(idx, containerId) {
+  const misiones = misionArrays[containerId];
+  if (misiones.length <= 1) return;
+  collectMisionEditors(containerId);
+  misiones.splice(idx, 1);
+  renderMisionEditors(containerId);
+}
+
+function updateWizard() {
+  document.querySelectorAll('.step').forEach(s => s.classList.toggle('active', +s.dataset.step === obStep));
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('prog' + i);
+    el.classList.remove('done', 'now');
+    if (i < obStep) el.classList.add('done');
+    else if (i === obStep) el.classList.add('now');
+  }
+  document.getElementById('stepCount').textContent = `PASO ${obStep} / 4 - CONTRATO DE COACCION`;
+  document.getElementById('obBack').style.visibility = obStep === 1 ? 'hidden' : 'visible';
+  const nav = document.getElementById('wizardNav');
+  nav.style.display = obStep === 4 ? 'none' : 'flex';
+}
+function wizardNext() {
+  if (obStep === 1) {
+    obDraft.objetivo = document.getElementById('ob_objetivo').value.trim() || 'Meta sin nombre';
+    obDraft.motivo = document.getElementById('ob_motivo').value.trim();
+  }
+  if (obStep === 2) {
+    const val = +document.getElementById('ob_multa').value;
+    obDraft.multa = val > 0 ? val : 50000;
+    obDraft.plazoMeses = +document.getElementById('ob_plazo').value || 12;
+  }
+  if (obStep === 3) {
+    collectMisionEditors('ob_misiones');
+  }
+  if (obStep < 4) { obStep++; updateWizard(); }
+}
+function wizardBack() {
+  if (obStep > 1) { obStep--; updateWizard(); }
+}
+
+async function firmarContrato() {
+  const ring = document.getElementById('signRing');
+  const btn = document.getElementById('signBtn');
+  const status = document.getElementById('signStatus');
+  btn.disabled = true;
+  ring.classList.add('scanning');
+  status.textContent = 'ESCANEANDO COMPROMISO...';
+
+  setTimeout(async () => {
+    ring.classList.remove('scanning');
+    ring.classList.add('done');
+    status.innerHTML = 'CONTRATO REGISTRADO <span class="stamp show">FIRMADO</span>';
+
+    try {
+      const resp = await apiFetch('/contratos', {
+        method: 'POST',
+        body: JSON.stringify({
+          objetivo: obDraft.objetivo,
+          motivo: obDraft.motivo,
+          compromiso: obDraft.compromiso,
+          multa: obDraft.multa,
+          plazoMeses: obDraft.plazoMeses,
+          tolerancia: obDraft.tolerancia,
+          misiones: obDraft.misiones
+        })
+      });
+      estado = resp;
+      setTimeout(() => enterApp(), 700);
+    } catch (e) {
+      status.textContent = 'ERROR AL FIRMAR: ' + e.message;
+      btn.disabled = false;
+    }
+  }, 1400);
+}
+
+/* ===================== APP / DASHBOARD ===================== */
+let estado = null;
+let estadoFetchedAt = 0;
+let prevVisualEstados = {};
+let tickHandle = null;
+let pollHandle = null;
+
+async function enterApp() {
+  document.getElementById('signRing').classList.remove('done');
+  document.getElementById('signStatus').textContent = '';
+  document.getElementById('signBtn').disabled = false;
+
+  if (!estado) {
+    try { estado = await apiFetch('/contratos/estado'); } catch (e) { alert(e.message); handleLogout(); return; }
+  }
+  estadoFetchedAt = Date.now();
+  prevVisualEstados = {};
+
+  applyRoleUI();
+  switchTab('dashboard');
+  showScreen('view-app');
+  renderAll();
+  tick();
+  clearInterval(tickHandle);
+  tickHandle = setInterval(tick, 1000);
+  clearInterval(pollHandle);
+  pollHandle = setInterval(refrescarEstado, 15000);
+
+  if (!window._tutorialShown) {
+    window._tutorialShown = true;
+    openTutorial();
+  }
+}
+
+async function refrescarEstado() {
+  if (!estado) return;
+  try {
+    const fresco = await apiFetch('/contratos/estado');
+    estado = fresco;
+    estadoFetchedAt = Date.now();
+    renderAll();
+  } catch (e) {
+    // si el admin reinicio el contrato desde otra sesion, por ejemplo, 404 es esperable
+  }
+}
+
+function applyRoleUI() {
+  const isAdmin = session.rol === 'ADMIN';
+  document.getElementById('gearBtn').classList.toggle('hidden', !isAdmin);
+  document.getElementById('adminTabBtn').classList.toggle('hidden', !isAdmin);
+  document.getElementById('roleTag').textContent = isAdmin ? 'ADMINISTRADOR' : (estado.nombreOperativo || 'OPERATIVO');
+}
+function switchTab(name) {
+  if (name === 'admin' && session.rol !== 'ADMIN') return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+/* ---- calculo visual de estado de mision (solo para pintar, el servidor es la fuente de verdad del dinero) ---- */
+const TOL_MIN = { BAJO: 15, MEDIO: 5, CERO: 0 };
+
+function getMisionEstadoVisual(m, now) {
+  const inicio = parseHora(m.horaInicio, now);
+  const fin = parseHora(m.horaFin, now);
+  const graceMin = estado.implacable ? 0 : (TOL_MIN[estado.tolerancia] ?? 0);
+  const finGracia = new Date(fin.getTime() + graceMin * 60000);
+
+  if (m.validada) return { code: 'CUMPLIDA', target: null };
+  if (now < inicio) return { code: 'PENDIENTE', target: inicio };
+  if (now >= inicio && now <= fin) return { code: 'ACTIVA', target: fin };
+  if (now > fin && now <= finGracia) return { code: 'GRACIA', target: finGracia };
+  return { code: 'INCUMPLIDA', target: null };
+}
+
+function updateMisionDom(m, estadoVisual, now) {
+  const badge = document.getElementById('badge-' + m.id);
+  const timer = document.getElementById('timer-' + m.id);
+  const btn = document.getElementById('btn-' + m.id);
+  if (!badge) return;
+  const esIncumplidaOpcional = estadoVisual.code === 'INCUMPLIDA' && m.opcional;
+  const labels = { PENDIENTE: 'PENDIENTE', ACTIVA: 'ACTIVA', GRACIA: 'ZONA DE GRACIA', CUMPLIDA: 'CUMPLIDA', INCUMPLIDA: m.opcional ? 'NO CUMPLIDA' : 'INCUMPLIDA' };
+  badge.textContent = labels[estadoVisual.code];
+  badge.className = 'badge ' + (esIncumplidaOpcional ? 'pendiente' : estadoVisual.code.toLowerCase());
+  if (btn) btn.disabled = !(estadoVisual.code === 'ACTIVA' || estadoVisual.code === 'GRACIA');
+  if (estadoVisual.target) {
+    const label = estadoVisual.code === 'PENDIENTE' ? 'Inicia en' : 'Vence en';
+    timer.innerHTML = `${label} <b>${fmtCountdown(estadoVisual.target - now)}</b>`;
+  } else if (estadoVisual.code === 'CUMPLIDA') {
+    timer.innerHTML = `<b style="color:var(--visor)">Validada</b>`;
+  } else if (esIncumplidaOpcional) {
+    timer.innerHTML = `<b style="color:var(--text-dim)">Sin multa - era opcional</b>`;
+  } else {
+    timer.innerHTML = `<b style="color:var(--danger)">Multa aplicada</b>`;
+  }
+}
+
+function updateCronometro(now) {
+  let activa = null, minTarget = null, proxima = null;
+  estado.misiones.forEach(m => {
+    const ev = getMisionEstadoVisual(m, now);
+    if (ev.code === 'ACTIVA' || ev.code === 'GRACIA') {
+      if (!activa) activa = { m, ev };
+    } else if (ev.code === 'PENDIENTE') {
+      if (!minTarget || ev.target < minTarget) { minTarget = ev.target; proxima = m; }
+    }
+  });
+  const nameEl = document.getElementById('mon_name');
+  const timerEl = document.getElementById('mon_timer');
+  if (activa) {
+    nameEl.textContent = activa.m.nombre + (activa.ev.code === 'GRACIA' ? ' · GRACIA' : '');
+    timerEl.textContent = fmtCountdown(activa.ev.target - now);
+  } else if (proxima) {
+    nameEl.textContent = 'PROXIMA: ' + proxima.nombre;
+    timerEl.textContent = fmtCountdown(minTarget - now);
+  } else {
+    nameEl.textContent = 'SIN MISIONES PENDIENTES HOY';
+    timerEl.textContent = '00:00:00';
+  }
+}
+
+function tick() {
+  const now = new Date();
+  document.getElementById('topClock').textContent = fmtClock(now);
+  document.getElementById('mon_sync').textContent = fmtClock(now);
+  if (!estado) return;
+
+  if (estado.pausado) {
+    estado.misiones.forEach(m => {
+      const badge = document.getElementById('badge-' + m.id);
+      const timer = document.getElementById('timer-' + m.id);
+      const btn = document.getElementById('btn-' + m.id);
+      if (badge) { badge.textContent = 'EN PAUSA'; badge.className = 'badge pendiente'; }
+      if (timer) timer.innerHTML = '<b style="color:var(--warn)">Sistema en pausa</b>';
+      if (btn) btn.disabled = true;
+    });
+    document.getElementById('mon_name').textContent = 'SISTEMA EN PAUSA';
+    document.getElementById('mon_timer').textContent = '--:--:--';
+    return;
+  }
+
+  estado.misiones.forEach(m => {
+    const ev = getMisionEstadoVisual(m, now);
+    const prev = prevVisualEstados[m.id];
+    if (ev.code === 'INCUMPLIDA' && prev !== 'INCUMPLIDA' && !m.penalizada) {
+      showTaunt();
+      if (!m.opcional) flashRisk();
+    }
+    prevVisualEstados[m.id] = ev.code;
+    updateMisionDom(m, ev, now);
+  });
+
+  updateCronometro(now);
+}
+
+/* ===================== RENDER ===================== */
+function renderAll() {
+  document.getElementById('d_liquidez').textContent = fmtCOP(estado.liquidez);
+  document.getElementById('d_boveda').textContent = fmtCOP(estado.boveda);
+  document.getElementById('d_bovedaSub').textContent = `Bloqueado ${estado.plazoMeses} mes${estado.plazoMeses == 1 ? '' : 'es'}`;
+  document.getElementById('d_multa').textContent = '-' + fmtCOP(estado.multa * (estado.implacable ? 2 : 1)).replace('-', '');
+  document.getElementById('d_implacable').textContent = estado.implacable ? 'MODO IMPLACABLE ACTIVO - multa x2' : 'Se aplica solo en misiones obligatorias';
+
+  const validadas = estado.misiones.filter(m => m.validada).length;
+  document.getElementById('misionesCount').textContent = `${validadas}/${estado.misiones.length} validadas`;
+  document.getElementById('misionesList').innerHTML = estado.misiones.map(m => `
+    <div class="mision-card">
+      <div class="mision-top">
+        <div>
+          <div class="mision-name">${m.nombre}${m.opcional ? ' <span class="opt-tag">OPCIONAL</span>' : ''}</div>
+          <div class="mision-time">${m.horaInicio} - ${m.horaFin}</div>
+        </div>
+        <div class="badge" id="badge-${m.id}">-</div>
+      </div>
+      <div class="mision-foot">
+        <div class="mision-timer" id="timer-${m.id}">-</div>
+        <button class="btn small" id="btn-${m.id}" onclick="validarMision(${m.id})">Validar cumplimiento</button>
+      </div>
+    </div>`).join('');
+  const now = new Date();
+  estado.misiones.forEach(m => updateMisionDom(m, getMisionEstadoVisual(m, now), now));
+
+  document.getElementById('logList').innerHTML = estado.log.length ? estado.log.map(l => `
+    <div class="log-item ${l.tipo.toLowerCase()}">
+      <div>
+        <div class="lt">${fmtFecha(new Date(l.fecha))} ${fmtClock(new Date(l.fecha))}</div>
+        <div class="lm">${l.texto}</div>
+      </div>
+      ${l.monto ? `<div class="log-amt ${l.tipo === 'DANGER' ? 'neg' : 'pos'}">${l.tipo === 'DANGER' ? '-' : '+'}${fmtCOPplain(l.monto)}</div>` : ''}
+    </div>`).join('') : `<div class="log-item"><div class="lm" style="color:var(--text-faint);">Sin eventos registrados aun</div></div>`;
+
+  renderBoveda();
+  renderAdminMisiones();
+  renderAdminExtras();
+}
+
+function renderBoveda() {
+  document.getElementById('v_objetivo').textContent = estado.objetivo || '-';
+  document.getElementById('v_capital').textContent = fmtCOP(estado.boveda);
+  const motivoEl = document.getElementById('v_motivo');
+  motivoEl.textContent = estado.motivo ? `"${estado.motivo}"` : '';
+
+  const signed = estado.fechaFirma ? new Date(estado.fechaFirma) : new Date();
+  const release = estado.fechaLiberacion ? new Date(estado.fechaLiberacion) : new Date();
+  const now = new Date();
+  const totalMs = Math.max(1, release - signed);
+  const elapsedMs = Math.max(0, Math.min(totalMs, now - signed));
+  const totalDays = Math.round(totalMs / 86400000);
+  const elapsedDays = Math.round(elapsedMs / 86400000);
+  document.getElementById('v_bar').style.width = ((elapsedMs / totalMs) * 100).toFixed(1) + '%';
+  document.getElementById('v_diadia').textContent = `Dia ${elapsedDays} de ${totalDays}`;
+  document.getElementById('v_release').textContent = 'Liberacion: ' + fmtFecha(release);
+
+  document.getElementById('vaultHist').innerHTML = estado.log.length ? estado.log.map(l => `
+    <div class="hist-row">
+      <div>${fmtFecha(new Date(l.fecha))}</div>
+      <div>${l.texto}</div>
+      <div class="${l.monto ? (l.tipo === 'DANGER' ? 'log-amt neg' : 'log-amt pos') : ''}">${l.monto ? (l.tipo === 'DANGER' ? '-' : '+') + fmtCOPplain(l.monto) + ' COP' : '-'}</div>
+    </div>`).join('') : `<div class="hist-row"><div style="color:var(--text-faint);">Sin movimientos aun</div></div>`;
+}
+
+/* ===================== PANEL ADMIN ===================== */
+function renderAdminMisiones() {
+  const wrap = document.getElementById('adminMisionesControl');
+  if (!wrap) return;
+  wrap.innerHTML = estado.misiones.map(m => `
+    <div class="mision-card">
+      <div class="mision-top">
+        <div>
+          <div class="mision-name">${m.nombre}${m.opcional ? ' <span class="opt-tag">OPCIONAL</span>' : ''}</div>
+          <div class="mision-time">${m.horaInicio} - ${m.horaFin}</div>
+        </div>
+      </div>
+      <div class="mision-foot">
+        <div class="mision-timer">${m.validada ? 'Validada' : (m.penalizada ? 'Procesada' : 'Pendiente')}</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn ghost small" onclick="forzarValidacion(${m.id})">Forzar OK</button>
+          <button class="btn danger small" onclick="forzarMulta(${m.id})">Forzar multa</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderAdminExtras() {
+  const nombreInput = document.getElementById('adm_nombreOperativo');
+  if (nombreInput && document.activeElement !== nombreInput) nombreInput.value = estado.nombreOperativo || '';
+
+  const ps = document.getElementById('pausaSwitch');
+  if (ps) ps.classList.toggle('on', estado.pausado);
+
+  const st = estado.stats || { countMultas: 0, totalMultas: 0, countValidaciones: 0, pct: 0 };
+  const stMultas = document.getElementById('st_multas');
+  if (stMultas) {
+    stMultas.textContent = st.countMultas;
+    document.getElementById('st_totalMultas').textContent = fmtCOPplain(st.totalMultas);
+    document.getElementById('st_validadas').textContent = st.countValidaciones;
+    document.getElementById('st_pct').textContent = st.pct + '%';
+  }
+
+  renderFrases();
+}
+
+async function guardarNombreOperativo() {
+  const v = document.getElementById('adm_nombreOperativo').value.trim();
+  try {
+    estado = await apiFetch(`/admin/${estado.contratoId}/nombre-operativo`, { method: 'PUT', body: JSON.stringify({ texto: v }) });
+    applyRoleUI();
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+async function togglePausa() {
+  try {
+    estado = await apiFetch(`/admin/${estado.contratoId}/toggle-pausa`, { method: 'POST' });
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+
+function renderFrases() {
+  const wrap = document.getElementById('frasesList');
+  if (!wrap) return;
+  const frases = estado.frases || [];
+  wrap.innerHTML = frases.map(f => `
+    <div class="frase-row">
+      <span>${f.texto}</span>
+      <button class="icon-btn" style="width:26px;height:26px;font-size:11px;flex-shrink:0;" onclick="quitarFrase(${f.id})" ${frases.length <= 1 ? 'disabled' : ''}>✕</button>
+    </div>`).join('');
+}
+async function agregarFrase() {
+  const inp = document.getElementById('nuevaFrase');
+  const v = inp.value.trim();
+  if (!v) return;
+  try {
+    estado = await apiFetch(`/frases/${estado.contratoId}`, { method: 'POST', body: JSON.stringify({ texto: v }) });
+    inp.value = '';
+    renderFrases();
+  } catch (e) { alert(e.message); }
+}
+async function quitarFrase(fraseId) {
+  try {
+    estado = await apiFetch(`/frases/${fraseId}`, { method: 'DELETE' });
+    renderFrases();
+  } catch (e) { alert(e.message); }
+}
+async function restaurarFrases() {
+  try {
+    estado = await apiFetch(`/frases/${estado.contratoId}/restaurar`, { method: 'POST' });
+    renderFrases();
+  } catch (e) { alert(e.message); }
+}
+
+async function validarMision(id) {
+  try {
+    estado = await apiFetch(`/misiones/${id}/validar`, { method: 'POST' });
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+async function forzarValidacion(id) {
+  try {
+    estado = await apiFetch(`/misiones/${id}/forzar-validacion`, { method: 'POST' });
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+async function forzarMulta(id) {
+  try {
+    estado = await apiFetch(`/misiones/${id}/forzar-multa`, { method: 'POST' });
+    renderAll();
+    flashRisk();
+    showTaunt();
+  } catch (e) { alert(e.message); }
+}
+
+function flashRisk() {
+  const card = document.getElementById('riskCard');
+  card.classList.add('blink');
+  setTimeout(() => card.classList.remove('blink'), 3000);
+}
+let tauntTimeout = null;
+function showTaunt() {
+  const frases = (estado && estado.frases) || [];
+  if (!frases.length) return;
+  const frase = frases[Math.floor(Math.random() * frases.length)];
+  const banner = document.getElementById('tauntBanner');
+  const text = document.getElementById('tauntText');
+  if (!banner || !text) return;
+  text.textContent = frase.texto;
+  banner.classList.remove('show');
+  void banner.offsetWidth;
+  banner.classList.add('show');
+  clearTimeout(tauntTimeout);
+  tauntTimeout = setTimeout(() => banner.classList.remove('show'), 4500);
+}
+
+async function aplicarAjusteManual() {
+  const lRaw = document.getElementById('adm_liquidez').value;
+  const bRaw = document.getElementById('adm_boveda').value;
+  const body = {
+    liquidez: lRaw !== '' ? +lRaw : null,
+    boveda: bRaw !== '' ? +bRaw : null
+  };
+  try {
+    estado = await apiFetch(`/admin/${estado.contratoId}/ajuste-manual`, { method: 'PUT', body: JSON.stringify(body) });
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+async function reiniciarDia() {
+  try {
+    estado = await apiFetch(`/admin/${estado.contratoId}/reiniciar-dia`, { method: 'POST' });
+    prevVisualEstados = {};
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+async function vaciarLog() {
+  try {
+    estado = await apiFetch(`/admin/${estado.contratoId}/log`, { method: 'DELETE' });
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+async function exportarLog() {
+  try {
+    const contenido = await apiFetch(`/admin/${estado.contratoId}/exportar-log`, { method: 'GET' });
+    const blob = new Blob([contenido], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'a_las_malas_historial.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  } catch (e) { alert(e.message); }
+}
+async function liberarBovedaAnticipada() {
+  try {
+    estado = await apiFetch(`/contratos/${estado.contratoId}/liberar-anticipado`, { method: 'POST' });
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+async function reiniciarContrato() {
+  if (!confirm('Esto reinicia todo el contrato (liquidez, boveda, historial y misiones del dia). ¿Continuar?')) return;
+  try {
+    clearInterval(tickHandle);
+    clearInterval(pollHandle);
+    const contratoId = estado.contratoId;
+    const fresco = await apiFetch(`/contratos/${contratoId}/reiniciar`, { method: 'POST' });
+    goToOnboarding(fresco);
+  } catch (e) { alert(e.message); }
+}
+
+/* ===================== MODAL DE EDICION (admin) ===================== */
+function openModal() {
+  if (session.rol !== 'ADMIN') return;
+  edDraft.objetivo = estado.objetivo || '';
+  edDraft.multa = estado.multa;
+  edDraft.plazoMeses = estado.plazoMeses;
+  edDraft.tolerancia = estado.tolerancia;
+  edDraft.implacable = estado.implacable;
+  edDraft.misiones = estado.misiones.map(m => ({ nombre: m.nombre, horaInicio: m.horaInicio, horaFin: m.horaFin, opcional: m.opcional }));
+  misionArrays.ed_misiones = edDraft.misiones;
+
+  document.getElementById('ed_objetivo').value = edDraft.objetivo;
+  document.getElementById('ed_multa').value = edDraft.multa;
+  document.getElementById('ed_plazo').value = edDraft.plazoMeses;
+  document.getElementById('ed_tolerancia').value = edDraft.tolerancia.toLowerCase();
+  renderMisionEditors('ed_misiones');
+  const sw = document.getElementById('ed_implacable_switch');
+  sw.classList.toggle('on', edDraft.implacable);
+  document.getElementById('modalEdit').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modalEdit').classList.remove('open');
+}
+function toggleImplacable() {
+  document.getElementById('ed_implacable_switch').classList.toggle('on');
+}
+async function guardarEdicion() {
+  edDraft.objetivo = document.getElementById('ed_objetivo').value.trim() || edDraft.objetivo;
+  const multaVal = +document.getElementById('ed_multa').value;
+  edDraft.multa = multaVal > 0 ? multaVal : edDraft.multa;
+  edDraft.plazoMeses = +document.getElementById('ed_plazo').value || edDraft.plazoMeses;
+  edDraft.tolerancia = document.getElementById('ed_tolerancia').value.toUpperCase();
+  edDraft.implacable = document.getElementById('ed_implacable_switch').classList.contains('on');
+  collectMisionEditors('ed_misiones');
+
+  try {
+    estado = await apiFetch(`/contratos/${estado.contratoId}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        objetivo: edDraft.objetivo,
+        multa: edDraft.multa,
+        plazoMeses: edDraft.plazoMeses,
+        tolerancia: edDraft.tolerancia,
+        implacable: edDraft.implacable,
+        misiones: edDraft.misiones
+      })
+    });
+    closeModal();
+    prevVisualEstados = {};
+    renderAll();
+  } catch (e) { alert(e.message); }
+}
+document.getElementById('modalEdit').addEventListener('click', function (e) {
+  if (e.target === this) closeModal();
+});
+
+/* ===================== TUTORIAL ===================== */
+function openTutorial() {
+  document.getElementById('modalTutorial').classList.add('open');
+}
+function closeTutorial() {
+  document.getElementById('modalTutorial').classList.remove('open');
+}
+document.getElementById('modalTutorial').addEventListener('click', function (e) {
+  if (e.target === this) closeTutorial();
+});
+
+</script>
+</body>
+</html>
