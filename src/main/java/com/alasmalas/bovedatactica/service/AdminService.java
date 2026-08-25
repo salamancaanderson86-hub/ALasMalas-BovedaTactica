@@ -23,7 +23,7 @@ import java.util.Locale;
 @Service
 public class AdminService {
 
-    private static final DateTimeFormatter FMT_TXT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss", new Locale("es", "CO"));
+    private static final DateTimeFormatter FMT_TXT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss", Locale.of("es", "CO"));
 
     @Autowired
     private ContratoRepository contratoRepository;
